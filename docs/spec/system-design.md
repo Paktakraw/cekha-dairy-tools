@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| เวอร์ชัน | 0.7.0 (ตรงกับ `package.json`) |
-| อัปเดตล่าสุด | 2026-11-25 |
+| เวอร์ชัน | 0.8.0 (ตรงกับ `package.json`) |
+| อัปเดตล่าสุด | 2026-12-08 |
 | ผู้อ่าน | นักพัฒนา |
 | คู่กับ | [PRD.md](PRD.md) · [docs/testing/](../testing/) · spec รายฟีเจอร์ใน [docs/features/](../features/) |
 
@@ -72,7 +72,7 @@ src/
 │   ├── types/               FeatureConfig, ServiceResult
 │   └── utils/               formatCurrency, formatDate, theme
 ├── features/<ชื่อ>/         components, hooks, services, types, utils, pages, constants, index.tsx, lazyPages.ts
-│   ├── todo  randomizer  finance  calorie  unit-price  expiry-tracker  size-converter  mood  lucky-color
+│   ├── todo  randomizer  finance  calorie  unit-price  expiry-tracker  size-converter  mood  lucky-color  split-bill
 │   └── auth                 (หน้า Login/Register สาธารณะ ไม่อยู่ใน Registry/Sidebar)
 ├── pages/                   PortalHomePage, NotFoundPage
 └── styles/index.css         Tailwind + ตัวแปรสีธีม
@@ -109,6 +109,7 @@ flowchart LR
 | `size-converter` | ไซส์ไหนคือฉัน | `/size-converter` | `converter`, `profiles`, `notes` |
 | `mood` | ตัวฉันวันนี้ | `/mood` | `today`, `calendar`, `summary`, `settings` |
 | `lucky-color` | สีที่ใช่ | `/lucky-color` | — |
+| `split-bill` | หารบิลให้หน่อย | `/split-bill` | — |
 
 ```mermaid
 flowchart TD
@@ -183,6 +184,8 @@ erDiagram
 ตารางทั้งหมดมี `user_id → auth.users(id)` (ลบผู้ใช้ = ลบข้อมูลทั้งหมดตาม) เส้นจาก AUTH_USERS ที่วาดไว้แสดงเฉพาะตารางหลักเพื่อให้อ่านง่าย (`random_items`, `transactions`, `food_entries`, `reminder_logs`, `size_notes`, `mood_entries`, `mood_tags` ก็มี `user_id` เช่นกัน)
 
 ### 7.3 Schema รายตาราง
+
+หารบิลให้หน่อย (`split-bill`) ไม่มีตารางและไม่มี migration คำนวณและจำข้อมูลในเบราว์เซอร์เท่านั้น (รายชื่อเพื่อนและข้อมูลรับเงินใน localStorage key `split-bill-profile`) รายละเอียดใน ข้อ 8.13
 **`tasks`** (To-do) — migration `…000100_todo`, `…000200_todo_status_unique_limits`
 | คอลัมน์ | ชนิด | กฎ |
 |---|---|---|
@@ -600,6 +603,27 @@ sequenceDiagram
   end
 ```
 
+### 8.13 หารบิลให้หน่อย: คำนวณฝั่ง Client
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as ผู้ใช้
+  participant P as SplitBillPage / useSplitBill
+  participant L as localStorage
+  participant C as Clipboard
+  U->>P: เปิด /split-bill
+  P->>L: อ่าน split-bill-profile
+  L-->>P: รายชื่อ + ข้อมูลรับเงิน (ผิดรูปแบบ = ค่าว่าง)
+  U->>P: เพิ่ม/ลบเพื่อน หรือแก้ข้อมูลรับเงิน
+  P->>L: เขียนใน event handler ทันที
+  U->>P: เพิ่มเมนู ติ๊กผู้ร่วมกิน ตั้ง SC/VAT
+  P->>P: computeBill (สตางค์จำนวนเต็ม, largest remainder)
+  P-->>U: ยอดรวม ยอดต่อคน ตรวจยอด ตัวอย่างข้อความ
+  U->>P: กดคัดลอกข้อความสรุป
+  P->>C: navigator.clipboard.writeText
+  P-->>U: Toast สำเร็จ หรือ ล้มเหลว
+```
+
 ### 8.9 เปลี่ยนธีม
 ```mermaid
 sequenceDiagram
@@ -631,6 +655,7 @@ sequenceDiagram
 | auth | `utils/auth.ts` | `normalizeUsername`/`normalizeEmail`/`normalizePhone` (+66 → 0), `toAuthEmail`, `validateRegister`, `validateLogin`, `takenFieldsToErrors` |
 | lucky-color | `utils/taksa.ts` + `constants.ts` | `getTaksaDay` (เปลี่ยนวัน 06:00, พุธกลางคืนเริ่ม 18:00), `buildWheel` (หมุนอาเรย์วงกลม 8 ช่อง), `computeLuckyColors` (กรอง 2 ชั้น: ตัดกาลกิณีสองวงล้อ → ปังคูณสอง = ดีทั้งสองวง → สีเสริมรายหมวด), `todayLabel`, `birthLabel` |
 | ภาพรวมวันนี้ (ใน todo, expiry-tracker, finance, calorie) | `todo/utils/today.ts`, `expiry-tracker/utils/todayOverview.ts`, `finance/utils/todayOverview.ts`, `calorie/utils/todayOverview.ts` | `localDayBounds`, `summarizeExpiryToday`, `summarizeFinanceToday`, `monthStartOf`, `summarizeCalorieToday`, `differenceFromTdee` (ใช้ `compareItems`/`isReminding`/`summarize`/`summarizeDay` เดิมซ้ำ) |
+| split-bill | `utils/money.ts`, `splitBill.ts`, `summaryText.ts`, `validation.ts` | `parseSatang` (บาท → สตางค์จำนวนเต็ม), `distribute` (กระจายเศษด้วย largest remainder บน BigInt), `computeBill` (SC/VAT ตามสัดส่วนค่าอาหาร), `buildSummaryText`, `validatePayment` |
 | shared | `utils/theme.ts`, `formatCurrency.ts`, `formatDate.ts` | `resolveTheme`, รูปแบบเงิน/วันที่ไทย |
 
 ### สูตรของ size-converter
