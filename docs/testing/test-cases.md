@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| เวอร์ชันผลิตภัณฑ์ | 0.7.0 |
-| อัปเดตล่าสุด | 2026-11-25 |
-| ที่มา | เทสต์อัตโนมัติสร้างจากชื่อเคสใน `tests/*.test.ts` (รวม 189 เคส) · เคสทำด้วยมือสร้างจากเช็กลิสต์ใน [docs/testing.md](../testing.md) (รวม 155 เคส) |
+| เวอร์ชันผลิตภัณฑ์ | 0.8.0 |
+| อัปเดตล่าสุด | 2026-12-08 |
+| ที่มา | เทสต์อัตโนมัติสร้างจากชื่อเคสใน `tests/*.test.ts` (รวม 217 เคส) · เคสทำด้วยมือสร้างจากเช็กลิสต์ใน [docs/testing.md](../testing.md) (รวม 169 เคส) |
 | ผลการรันล่าสุด | [test-results.md](test-results.md) |
 
 ## วิธีอ่าน
 - **รหัสเคส** `TC-<ฟีเจอร์>-A<เลข>` = เทสต์อัตโนมัติ (รันด้วย `npm test`) · `TC-<ฟีเจอร์>-M<เลข>` = เคสทำด้วยมือ
-- **ฟีเจอร์** ตรงกับรหัสใน [PRD](../spec/PRD.md) หัวข้อ 4 (TODO, RND, FIN, CAL, UP, EXP, SZ, MOOD, LUCKY, AUTH, THM, DASH, APP)
+- **ฟีเจอร์** ตรงกับรหัสใน [PRD](../spec/PRD.md) หัวข้อ 4 (TODO, RND, FIN, CAL, UP, EXP, SZ, MOOD, LUCKY, SPLIT, AUTH, THM, DASH, APP)
 - เคสอัตโนมัติระบุไฟล์เทสต์และกลุ่ม (`describe`) เพื่อไปหาโค้ดได้ ส่วนเคสทำด้วยมือเป็นข้อความตามเช็กลิสต์เดิม (ผลที่คาดหวังอยู่หลังเครื่องหมาย →)
 - เคสที่ตรวจที่ฐานข้อมูลโดยตรง (RLS, CHECK, RPC) ดูหัวข้อ "เคสฐานข้อมูล" ท้ายไฟล์
 
@@ -31,8 +31,9 @@
 | AUTH | บัญชีผู้ใช้ | 15 | 13 |
 | THM | ธีมสว่าง/มืด | 3 | 10 |
 | DASH | ภาพรวมวันนี้ | 12 | 13 |
+| SPLIT | หารบิลให้หน่อย | 28 | 14 |
 | APP | ภาพรวมของแอป | 0 | 6 |
-| **รวม** | | **189** | **155** |
+| **รวม** | | **217** | **169** |
 
 ## TODO — วันนี้ทำอะไรดี
 
@@ -410,6 +411,60 @@ _ไม่มีเทสต์อัตโนมัติ (ตรรกะอ�
 | TC-LUCKY-M10 | ล็อกอินอีกบัญชี → ไม่เห็นวันเกิดของบัญชีแรก (ขึ้นหน้าเลือกวันเกิดครั้งแรก) และการเลือกของบัญชีนี้ไม่กระทบบัญชีแรก |
 | TC-LUCKY-M11 | การ์ด "สีที่ใช่" ในภาพรวมวันนี้ (ขยายก่อน): ยังไม่เลือกวันเกิด = "ยังไม่ได้เลือกวันเกิด"; เลือกแล้ว = ชื่อสีปังคูณสอง (หรือ "เสริมการงาน: …" ถ้าไม่มี) และ "เลี่ยง …" ตรงกับหน้า `/lucky-color`; กดการ์ดแล้วไปหน้า `/lucky-color` |
 | TC-LUCKY-M12 | ใช้งานต่อเนื่อง: สลับวันเกิดแล้วกลับหน้าหลัก ขยายภาพรวมวันนี้ → การ์ดแสดงสีตามวันเกิดล่าสุดที่เลือก |
+
+## SPLIT — หารบิลให้หน่อย
+
+### เทสต์อัตโนมัติ
+| รหัส | ไฟล์ | กลุ่ม | กรณี |
+|---|---|---|---|
+| TC-SPLIT-A01 | `tests/splitBill.test.ts` | money | parseSatang แปลงบาทเป็นสตางค์ และปฏิเสธรูปแบบผิด (ทศนิยมเกิน 2, ติดลบ, ว่าง, ตัวอักษร) |
+| TC-SPLIT-A02 | `tests/splitBill.test.ts` | money | parseBasisPoints แปลงเปอร์เซ็นต์เป็น basis point และปฏิเสธทศนิยมเกิน 2 |
+| TC-SPLIT-A03 | `tests/splitBill.test.ts` | money | formatSatang / formatBasisPoints แสดงทศนิยมและตัดศูนย์ท้ายของเปอร์เซ็นต์ |
+| TC-SPLIT-A04 | `tests/splitBill.test.ts` | distribute | distribute: ผลรวมเท่าต้นทางเสมอ และเศษสตางค์ไปคนที่เศษมากสุด |
+| TC-SPLIT-A05 | `tests/splitBill.test.ts` | distribute | distribute: น้ำหนักรวมเป็นศูนย์ได้ศูนย์ทุกคน |
+| TC-SPLIT-A06 | `tests/splitBill.test.ts` | computeBill | computeBill: หารเท่ากันเฉพาะคนที่ติ๊ก (ไม่มี SC/VAT) |
+| TC-SPLIT-A07 | `tests/splitBill.test.ts` | computeBill | computeBill: SC 10% แล้ว VAT 7% จาก (อาหาร + SC) |
+| TC-SPLIT-A08 | `tests/splitBill.test.ts` | computeBill | computeBill: SC/VAT กระจายตามสัดส่วนค่าอาหารของแต่ละคน |
+| TC-SPLIT-A09 | `tests/splitBill.test.ts` | computeBill | computeBill: 100 บาท หารสามคนไม่ลงตัว ผลรวมต้องเท่ายอดบิล (3334/3333/3333) |
+| TC-SPLIT-A10 | `tests/splitBill.test.ts` | computeBill | computeBill: ผลรวมตรงยอดบิลในหลายชุดข้อมูลและอัตราแปลก ๆ |
+| TC-SPLIT-A11 | `tests/splitBill.test.ts` | computeBill | computeBill: SC/VAT เป็น 0 ยอดเท่าค่าอาหาร |
+| TC-SPLIT-A12 | `tests/splitBill.test.ts` | computeBill | computeBill: เมนูที่ไม่มีคนติ๊กหรือราคาผิดถูกข้ามและรายงานใน ignoredItemIds |
+| TC-SPLIT-A13 | `tests/splitBill.test.ts` | computeBill | computeBill: คนที่ไม่ได้ติ๊กเมนูใดได้ 0 |
+| TC-SPLIT-A14 | `tests/splitBill.test.ts` | computeBill | computeBill: คนติ๊กเมนูอยู่คนเดียวจ่ายเต็ม |
+| TC-SPLIT-A15 | `tests/splitBill.test.ts` | computeBill | computeBill: ผู้ร่วมที่ถูกลบออกจากรายชื่อไม่ถูกนับ |
+| TC-SPLIT-A16 | `tests/splitBill.test.ts` | computeBill | computeBill: น้อยกว่า 2 คน หรือไม่มีเมนูที่นับได้ = null |
+| TC-SPLIT-A17 | `tests/splitBill.test.ts` | computeBill | chargeRates: ปิดสวิตช์ได้ 0 และค่าที่ผิดรูปแบบได้ 0 |
+| TC-SPLIT-A18 | `tests/splitBill.test.ts` | validation | validatePersonName: ว่าง, ยาวเกิน 30, ชื่อซ้ำหลัง trim |
+| TC-SPLIT-A19 | `tests/splitBill.test.ts` | validation | validatePersonName: ไม่สนตัวพิมพ์เล็กใหญ่ในการเช็กชื่อซ้ำ |
+| TC-SPLIT-A20 | `tests/splitBill.test.ts` | validation | validateItem: แถวว่างไม่มี error, ราคา 0/ผิดรูปแบบ/เกิน 1,000,000 มี error, ไม่มีคนติ๊กเตือน |
+| TC-SPLIT-A21 | `tests/splitBill.test.ts` | validation | validateCharges: ตรวจเฉพาะค่าที่เปิดอยู่ และ 100 ผ่าน 101 ไม่ผ่าน |
+| TC-SPLIT-A22 | `tests/splitBill.test.ts` | validation | validatePayment: ตรวจรูปแบบตามประเภท (เบอร์ 10 หลัก, บัตร 13 หลัก, บัญชี 10–15 หลัก) และเว้นว่างได้ |
+| TC-SPLIT-A23 | `tests/splitBill.test.ts` | summaryText | buildSummaryText: มียอดรวม ป้าย SC/VAT ยอดต่อคน (ไม่รวมคนที่ไม่ได้กิน) และบรรทัดโอนที่ |
+| TC-SPLIT-A24 | `tests/splitBill.test.ts` | summaryText | buildSummaryText: ไม่มีข้อมูลรับเงินไม่มีบรรทัดโอนที่ และไม่มีป้ายเมื่อ SC/VAT เป็น 0 |
+| TC-SPLIT-A25 | `tests/splitBill.test.ts` | summaryText | paymentLine: จัดรูปแบบเลขบัตรและเลขบัญชีธนาคาร, ไม่มีเลข = null |
+| TC-SPLIT-A26 | `tests/splitBill.test.ts` | profileStorage | parseProfile: ข้อมูลเสียหาย/ไม่มี/ไม่ใช่ object = ค่าว่าง |
+| TC-SPLIT-A27 | `tests/splitBill.test.ts` | profileStorage | parseProfile: อ่านชื่อและข้อมูลรับเงิน ตัดค่าที่ผิดชนิดทิ้ง |
+| TC-SPLIT-A28 | `tests/splitBill.test.ts` | profileStorage | parseProfile: method ที่ไม่รู้จักใช้ค่าเริ่มต้นพร้อมเพย์เบอร์โทร |
+
+### ทำด้วยมือ
+ไม่ต้องรัน migration (ไม่มีตารางในฐานข้อมูล) ข้อมูลรายชื่อและข้อมูลรับเงินเก็บใน localStorage ของเบราว์เซอร์
+
+| รหัส | กรณีทดสอบ → ผลที่คาดหวัง |
+|---|---|
+| TC-SPLIT-M01 | เข้า `/split-bill` ครั้งแรก → เห็น "ยังไม่มีเมนู" และ "ยังไม่มียอดให้แสดง" ปุ่มคัดลอกกดไม่ได้ |
+| TC-SPLIT-M02 | เพิ่มเพื่อนชื่อ "bob" แล้วเพิ่ม "Bob" → ขึ้น error "มีชื่อนี้อยู่แล้ว"; ชื่อว่างหรือยาว 31 ตัวอักษร → error ใต้ช่อง |
+| TC-SPLIT-M03 | เพิ่มเพื่อน 2 คน (สมชาย, สมหญิง) → ยังไม่แสดงยอดจนกว่าจะมีเมนูที่ติ๊กอย่างน้อย 1 รายการ |
+| TC-SPLIT-M04 | เมนู "หมูกระทะ" ราคา 1000 ติ๊กทั้งสองคน (SC 10%, VAT 7% เปิดอยู่) → ยอดรวม 1,177.00 บาท, ยอดต่อคน 588.50 บาท ทั้งคู่ |
+| TC-SPLIT-M05 | เมนูใหม่ติ๊กทุกคนเป็นค่าเริ่มต้น → กด "ล้าง" แล้วไม่มีใครติ๊ก ขึ้นข้อความเตือนสีเหลือง ปุ่มคัดลอกกดไม่ได้ กด "ทุกคน" แล้วเตือนหาย |
+| TC-SPLIT-M06 | กรอกราคา "abc", "0", "1000000.01" → error ใต้ช่องราคาทุกครั้ง, ราคา 1000000 ผ่าน |
+| TC-SPLIT-M07 | ปิดทั้ง SC และ VAT → ยอดรวมเท่าค่าอาหาร; เปิด SC แล้วกรอก 101 → error "ต้องอยู่ระหว่าง 0–100" |
+| TC-SPLIT-M08 | เมนู 100 บาท ติ๊กสามคน → 34.00 / 33.00 / 33.00 บาท และบรรทัด "ตรวจยอด" ขึ้น "ตรงกับ" |
+| TC-SPLIT-M09 | ลบเพื่อนที่ติ๊กอยู่ในเมนู → ขึ้นกล่องยืนยัน กดยืนยันแล้วยอดของคนที่เหลือคิดใหม่; ลบเพื่อนที่ไม่มีเมนู → ลบทันทีไม่มีกล่องยืนยัน |
+| TC-SPLIT-M10 | ลบเมนู → ขึ้นกล่องยืนยัน กด "ยกเลิก" แล้วเมนูยังอยู่ กด "ลบ" แล้วเมนูหายและยอดอัปเดต |
+| TC-SPLIT-M11 | ข้อมูลรับเงิน: เลือกพร้อมเพย์เบอร์โทร กรอก 0812345678 ชื่อบัญชี "สมศรี" → ข้อความสรุปมีบรรทัด "โอนที่: พร้อมเพย์ 081-234-5678 (สมศรี)"; กรอก 12345 → error |
+| TC-SPLIT-M12 | กด "คัดลอกข้อความสรุป" → Toast "คัดลอกข้อความสรุปแล้ว" และวางในแชตได้ตรงกับตัวอย่างบนหน้า |
+| TC-SPLIT-M13 | รีเฟรชหน้า → รายชื่อเพื่อนและข้อมูลรับเงินยังอยู่ ส่วนเมนูและค่า VAT/SC กลับเป็นค่าเริ่มต้น |
+| TC-SPLIT-M14 | ปิดอินเทอร์เน็ตแล้วใช้งาน (ไม่มีการเรียกเซิร์ฟเวอร์) → คำนวณและคัดลอกได้ตามปกติ; โหมดมืด และจอ มือถือ/แท็บเล็ต/กว้าง (จอกว้างผลลัพธ์อยู่คอลัมน์ขวา) อ่านได้ชัด |
 
 ## AUTH — บัญชีผู้ใช้
 
